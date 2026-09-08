@@ -70,6 +70,31 @@ def save_image_bytes(img_bytes: bytes) -> str:
     return url
 
 
+def load_local_image(image_id: str) -> bytes:
+    """Read a previously generated image directly from local disk by its
+    filename, instead of forcing the caller to download it over HTTP and
+    re-upload it as multipart bytes.
+
+    Accepts either a bare filename (``"abc123.png"``, as produced by
+    :func:`save_image_bytes`) or a full URL ending in that filename
+    (``".../images/abc123.png"``) — only the basename is used, so callers
+    don't need to strip the host themselves.
+
+    :param image_id: Filename or URL referencing a previously generated image.
+    :raises ValueError: If ``image_id`` is not a bare ``*.png`` filename
+        (rejects path separators/traversal such as ``"../secret.png"``).
+    :raises FileNotFoundError: If no such file exists in ``IMAGES_DIR``.
+    :returns: Raw PNG bytes read from disk.
+    """
+    fname = image_id.rsplit("/", 1)[-1].split("?", 1)[0]
+    if not fname or fname != pathlib.Path(fname).name or not fname.lower().endswith(".png"):
+        raise ValueError(f"Invalid image_id {image_id!r}")
+    path = IMAGES_DIR / fname
+    if not path.is_file():
+        raise FileNotFoundError(fname)
+    return path.read_bytes()
+
+
 @lru_cache(maxsize=1)
 def get_pipeline() -> FluxPipeline:
     """Load and cache the local diffusion pipeline.

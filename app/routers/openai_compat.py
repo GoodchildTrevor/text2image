@@ -20,7 +20,7 @@ from app.config import (
     ImageGenerationResponse,
     ImageObject,
 )
-from app.service import generate_image, edit_image, save_image_bytes
+from app.service import generate_image, edit_image, save_image_bytes, load_local_image
 
 
 logger = logging.getLogger(__name__)
@@ -171,6 +171,11 @@ async def openai_edit(
     # OpenWebUI sends a single image as 'image[]' (array notation), standard clients use 'image'
     image: Annotated[Optional[list[UploadFile]], File(alias="image[]")] = None,
     image_single: Annotated[Optional[list[UploadFile]], File(alias="image")] = None,
+    # Reference to an image this server already generated (filename or full
+    # URL returned by a previous /images/generations or /images/edits call
+    # with response_format="url"). Lets clients re-edit their own output
+    # without downloading it and re-uploading the same bytes as multipart.
+    image_id: Annotated[Optional[list[str]], Form()] = None,
     model: Annotated[Optional[str], Form()] = None,
     n: Annotated[int, Form()] = 1,
     size: Annotated[Optional[str], Form()] = None,
@@ -184,6 +189,9 @@ async def openai_edit(
     :param prompt: The prompt to edit.
     :param image: The image to edit.
     :param image_single: The image to edit.
+    :param image_id: Filename(s)/URL(s) of previously generated image(s) already
+        stored on this server — read straight from local disk instead of
+        requiring a file upload.
     :param model: The model to use.
     :param n: The number of images to generate.
     :param size: The size of the image.
@@ -204,11 +212,12 @@ async def openai_edit(
     :raises httpx.ServerError: If the request is invalid.
     """
     uploads = image or image_single or []
+    local_ids = image_id or []
 
 
     logger.info(
         f"Edit: model={model!r}, size={size!r}, resolution={resolution!r}, "
-        f"prompt={prompt[:80]!r}, num_images={len(uploads)}"
+        f"prompt={prompt[:80]!r}, num_images={len(uploads)}, num_local_ids={len(local_ids)}"
     )
 
 
@@ -216,10 +225,11 @@ async def openai_edit(
         raise HTTPException(400, "Only n=1 is supported")
     if response_format not in ("b64_json", "url"):
         raise HTTPException(400, "response_format must be 'b64_json' or 'url'")
-    if not uploads:
-        raise HTTPException(400, "Field 'image' or 'image[]' (file upload) is required for edits")
-    if len(uploads) > MAX_EDIT_IMAGES:
-        raise HTTPException(400, f"Too many images: {len(uploads)}. Maximum is {MAX_EDIT_IMAGES}.")
+    if not uploads and not local_ids:
+        raise HTTPException(400, "Field 'image'/'image[]' (file upload) or 'image_id' (reference to a previously generated image) is required for edits")
+    total_images = len(uploads) + len(local_ids)
+    if total_images > MAX_EDIT_IMAGES:
+        raise HTTPException(400, f"Too many images: {total_images}. Maximum is {MAX_EDIT_IMAGES}.")
 
     images_b64 = []
     for upload in uploads:
@@ -233,6 +243,17 @@ async def openai_edit(
         raw, mime = _normalize_image(raw)
         images_b64.append(_to_data_url(raw, mime))
         logger.info(f"[edit] image read: {len(raw)} bytes, original_mime={original_mime!r}, normalized_mime={mime!r}")
+
+    for ref_id in local_ids:
+        try:
+            raw = load_local_image(ref_id)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except FileNotFoundError:
+            raise HTTPException(400, f"Unknown image_id {ref_id!r}: no such locally stored image")
+        raw, mime = _normalize_image(raw)
+        images_b64.append(_to_data_url(raw, mime))
+        logger.info(f"[edit] local image loaded: image_id={ref_id!r}, {len(raw)} bytes")
 
 
     if model is None:
@@ -268,4 +289,3 @@ async def openai_edit(
     except Exception as e:
         logger.exception("Edit error")
         raise HTTPException(500, "Image edit failed")
-    
