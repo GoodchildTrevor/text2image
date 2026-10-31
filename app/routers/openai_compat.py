@@ -75,6 +75,10 @@ def _normalize_image(raw: bytes) -> tuple[bytes, str]:
     Providers like Gemini reject e.g. image/bmp outright."""
     try:
         img = Image.open(io.BytesIO(raw))
+        # Pillow only raises DecompressionBombError above 2x MAX_IMAGE_PIXELS;
+        # enforce the configured limit exactly before decoding pixel data.
+        if img.width * img.height > MAX_IMAGE_PIXELS:
+            raise HTTPException(400, "Uploaded image exceeds maximum allowed pixel dimensions")
         img.load()
     except UnidentifiedImageError:
         raise HTTPException(400, "Uploaded file is not a valid image")
