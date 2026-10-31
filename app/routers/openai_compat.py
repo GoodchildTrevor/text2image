@@ -281,6 +281,7 @@ async def openai_edit(
             size=size,
             resolution=resolution,
             aspect_ratio=aspect_ratio,
+            quality=quality,
         )
         return _make_response(img_bytes, revised_prompt, response_format)
 

@@ -308,4 +308,5 @@ async def edit_image(
         size=forwarded_size,
         resolution=resolution,
         aspect_ratio=aspect_ratio,
+        **kwargs,
     )
