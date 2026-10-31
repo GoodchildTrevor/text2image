@@ -206,7 +206,7 @@ class OpenAICompatProvider(CloudProvider):
             if content.startswith("data:image"):
                 logger.info("cloud: image found in content (data URI)")
                 b64 = re.sub(r"^data:image/.+;base64,", "", content)
-                return base64.b64decode(b64), content
+                return base64.b64decode(b64), ""
             if content.startswith("http"):
                 raise ValueError("URL-only content response is not supported")
 
