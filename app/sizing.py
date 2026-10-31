@@ -23,7 +23,7 @@ VALID_RESOLUTIONS: set[str] = {"512", "1K", "2K", "4K"}
 _DEFAULT_SIZES = "1024x1024,864x1184,1184x864,768x1344,1344x768"
 VALID_SIZES: set[str] = {
     s.strip()
-    for s in os.getenv("VALID_SIZES", _DEFAULT_SIZES).split(",")
+    for s in (os.getenv("VALID_SIZES") or _DEFAULT_SIZES).split(",")
     if s.strip()
 }
 

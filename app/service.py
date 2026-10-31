@@ -20,8 +20,8 @@ logger = logging.getLogger(__name__)
 _inference_lock = asyncio.Lock()
 
 LOCAL_MODEL_ID = os.getenv("LOCAL_MODEL", "black-forest-labs/FLUX.1-schnell")
-_LOCAL_DEFAULT_STEPS = int(os.getenv("FLUX_DEFAULT_STEPS", "4"))
-_LOCAL_DEFAULT_GUIDANCE = float(os.getenv("FLUX_DEFAULT_GUIDANCE", "1.0"))
+_LOCAL_DEFAULT_STEPS = int(os.getenv("FLUX_DEFAULT_STEPS") or "4")
+_LOCAL_DEFAULT_GUIDANCE = float(os.getenv("FLUX_DEFAULT_GUIDANCE") or "1.0")
 
 IMAGES_DIR = pathlib.Path("/app/static/images")
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
