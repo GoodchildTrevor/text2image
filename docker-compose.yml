@@ -2,6 +2,9 @@ services:
   imgen:
     container_name: text2image
     build: .
+    env_file:
+      - path: .env
+        required: false
     restart: unless-stopped
     runtime: nvidia
     ports:
