@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
     """
     # base_url and api_key are resolved inside refresh_openrouter_caps() from env vars
     await refresh_openrouter_caps()
-    if os.getenv("PRELOAD_MODEL", "0") == "1":
+    if os.getenv("PRELOAD_MODEL", "0").strip().lower() in ("1", "true", "yes"):
         get_pipeline()
     yield
 

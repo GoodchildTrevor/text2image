@@ -21,6 +21,7 @@ from app.config import (
     ImageObject,
 )
 from app.service import generate_image, edit_image, save_image_bytes, load_local_image
+from app.providers import PROVIDERS
 
 
 logger = logging.getLogger(__name__)
@@ -116,6 +117,15 @@ def _require_multipart(request: Request) -> None:
             "This endpoint does not accept application/json.",
         )
 
+
+
+@router.get("/models")
+async def list_models():
+    """OpenAI-compatible model listing: every registered local and cloud model."""
+    return {
+        "object": "list",
+        "data": [{"id": name, "object": "model", "owned_by": "imgen"} for name in PROVIDERS],
+    }
 
 
 @router.post("/images/generations", response_model=ImageGenerationResponse)

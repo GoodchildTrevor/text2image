@@ -68,6 +68,7 @@ All configuration is done via environment variables. See [`.env.example`](.env.e
 | `API_KEY` | — | Bearer token for the cloud provider |
 | `CLOUD_API_BASE_URL` | — | Base URL of the OpenAI-compatible cloud endpoint |
 | `CLOUD_MODELS` | — | Comma-separated cloud model IDs routed to the cloud provider |
+| `DEFAULT_MODEL` | value of `LOCAL_MODEL` | Model used by `POST /v1/images/edits` when the request omits `model` |
 | `FLUX_DEFAULT_STEPS` | `4` | Default denoising steps for local inference |
 | `FLUX_DEFAULT_GUIDANCE` | `1.0` | Default guidance scale for local inference |
 | `VALID_SIZES` | `1024x1024,864x1184,...` | Comma-separated allowed output sizes (`WxH`) |
@@ -186,7 +187,7 @@ OpenAI-compatible image editing. Requires a cloud model — local pipeline does 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `prompt` | `string` | required | Text description of the desired edit |
-| `model` | `string` | `CLOUD_MODEL` env | Must be a registered cloud model |
+| `model` | `string` | `DEFAULT_MODEL` env | Must be a registered cloud model |
 | `image` | `string` | required | Base64-encoded input image |
 | `n` | `int` | `1` | Number of images (only `1` supported) |
 | `size` | `string` | `1024x1024` | Output size — must be in `VALID_SIZES` |
