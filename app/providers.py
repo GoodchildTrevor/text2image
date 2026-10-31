@@ -416,12 +416,16 @@ def build_providers() -> dict[str, Optional[BaseProvider]]:
     providers: dict[str, Optional[BaseProvider]] = {}
 
     # ── Local models ──────────────────────────────────────────────────
-    local_default = os.getenv("LOCAL_MODEL", "flux-schnell")
-    for model_name in os.getenv("LOCAL_MODELS", local_default).split(","):
+    local_model_id = os.getenv("LOCAL_MODEL", "black-forest-labs/FLUX.1-schnell")
+    for model_name in os.getenv("LOCAL_MODELS", local_model_id).split(","):
         model_name = model_name.strip()
         if model_name:
             providers[model_name] = None
             logger.info(f"Registered local model: {model_name!r}")
+    # The request models default to the full LOCAL_MODEL id, so it must resolve too.
+    if local_model_id not in providers:
+        providers[local_model_id] = None
+        logger.info(f"Registered local model alias: {local_model_id!r}")
 
     # ── OpenAI-compat cloud provider ───────────────────────────────────
     api_key = os.getenv("API_KEY")
