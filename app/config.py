@@ -1,6 +1,11 @@
 import os
 from typing import Optional
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
+
+# Load .env before any os.getenv() below. This module is imported first
+# (via app.routers.direct_image), so the load must happen here.
+load_dotenv()
 
 
 # ── Application-wide constants (single source of truth) ───────────────
