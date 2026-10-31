@@ -27,11 +27,11 @@ IMAGES_DIR = pathlib.Path("/app/static/images")
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 PUBLIC_BASE_URL = os.getenv("IMGEN_PUBLIC_URL", "http://imgen:8010")
 
+# Tiers the local pipeline serves. 2K/4K are intentionally absent: the direct
+# endpoint caps local output at 1024px, and FLUX at 4096x4096 exhausts VRAM.
 _RESOLUTION_TO_PIXELS: dict[str, tuple[int, int]] = {
     "512": (512, 512),
     "1K":  (1024, 1024),
-    "2K":  (2048, 2048),
-    "4K":  (4096, 4096),
 }
 
 
@@ -224,7 +224,12 @@ async def generate_image(
         if width is None and height is None:
             width, height = size_width, size_height
         if not (width and height) and resolution:
-            width, height = _RESOLUTION_TO_PIXELS.get(resolution, (1024, 1024))
+            if resolution not in _RESOLUTION_TO_PIXELS:
+                raise ValueError(
+                    f"Resolution {resolution!r} is not supported by the local pipeline. "
+                    f"Use one of: {sorted(_RESOLUTION_TO_PIXELS)}"
+                )
+            width, height = _RESOLUTION_TO_PIXELS[resolution]
         width = width or 1024
         height = height or 1024
 
