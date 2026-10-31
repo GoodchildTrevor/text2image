@@ -233,6 +233,10 @@ async def openai_edit(
 
     images_b64 = []
     for upload in uploads:
+        # Reject by the parsed part size before reading the file into memory.
+        if upload.size is not None and upload.size > MAX_UPLOAD_BYTES:
+            logger.warning(f"Edit upload too large: {upload.size} bytes (max={MAX_UPLOAD_BYTES})")
+            raise HTTPException(413, f"Upload exceeds maximum size of {MAX_UPLOAD_BYTES} bytes ({MAX_UPLOAD_BYTES // 1024 // 1024} MiB)")
         raw = await upload.read()
         if not raw:
             raise HTTPException(400, "Uploaded image file is empty")
