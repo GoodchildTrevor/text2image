@@ -7,11 +7,11 @@ memory-profiler==0.61.0
 httpx==0.28.1
 numpy==2.3.4
 peft==0.17.1
-pillow==12.0.0
-protobuf==6.33.0
+pillow==13.0.0
+protobuf==6.33.5
 psutil==7.1.2
-python-multipart==0.0.20
-python_dotenv==0.21.0
+python-multipart==0.0.31
+python_dotenv==1.2.2
 safetensors==0.6.2
 sentencepiece==0.2.1
 tokenizers==0.22.1
