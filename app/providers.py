@@ -117,7 +117,7 @@ class FallbackProvider(BaseProvider):
             result = await self.primary.generate(model=model, prompt=prompt, **kwargs)
             logger.info(f"FallbackProvider.generate: primary OK for model={model!r}")
             return result
-        except (httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException, ValueError) as e:
+        except (httpx.HTTPError, ValueError) as e:
             logger.warning(
                 f"FallbackProvider.generate: primary failed for model={model!r} "
                 f"({type(e).__name__}: {e}), switching to secondary"
@@ -136,7 +136,7 @@ class FallbackProvider(BaseProvider):
             result = await self.primary.edit(model=model, prompt=prompt, images=images, **kwargs)
             logger.info(f"FallbackProvider.edit: primary OK for model={model!r}")
             return result
-        except (httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException, ValueError) as e:
+        except (httpx.HTTPError, ValueError) as e:
             logger.warning(
                 f"FallbackProvider.edit: primary failed for model={model!r} "
                 f"({type(e).__name__}: {e}), switching to secondary"
