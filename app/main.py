@@ -2,6 +2,7 @@ import os
 import pathlib
 import torch
 import logging
+from logging.handlers import RotatingFileHandler
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -17,7 +18,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
     handlers=[
-        logging.FileHandler("imgen.log", encoding="utf-8"),
+        RotatingFileHandler("imgen.log", maxBytes=10_000_000, backupCount=3, encoding="utf-8"),
         logging.StreamHandler()
     ]
 )
