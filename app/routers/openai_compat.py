@@ -84,6 +84,11 @@ def _normalize_image(raw: bytes) -> tuple[bytes, str]:
         raise HTTPException(400, "Uploaded file is not a valid image")
     except Image.DecompressionBombError:
         raise HTTPException(400, "Uploaded image exceeds maximum allowed pixel dimensions")
+    except (OSError, ValueError):
+        # Truncated or corrupt files: Pillow raises OSError from load(), some
+        # PNG chunk errors raise ValueError. UnidentifiedImageError (an OSError
+        # subclass) is handled above with its own message.
+        raise HTTPException(400, "Uploaded image is corrupt or truncated")
 
 
     if img.mode not in ("RGB", "RGBA"):
