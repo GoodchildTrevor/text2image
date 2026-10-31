@@ -142,7 +142,7 @@ async def run_inference(
     :returns: A tuple of (generated PIL Image, elapsed seconds).
     """
     async with _inference_lock:
-        pipe = get_pipeline()
+        pipe = await asyncio.to_thread(get_pipeline)
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter()
