@@ -1,8 +1,10 @@
-# imgen
+# text2image
 
 A self-hosted **image generation API** with an OpenAI-compatible interface. Routes requests to a local [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) diffusion pipeline or to any OpenAI-compatible cloud provider — all controlled through environment variables, no code changes needed.
 
 Built with FastAPI. Packaged as a Docker container with NVIDIA GPU support.
+
+Inside the project the service is named `imgen`: the Docker Compose service, the API title and the log file use that name.
 
 ---
 
@@ -34,8 +36,8 @@ Built with FastAPI. Packaged as a Docker container with NVIDIA GPU support.
 **1. Clone the repository:**
 
 ```bash
-git clone https://github.com/GoodchildTrevor/imgen.git
-cd imgen
+git clone https://github.com/GoodchildTrevor/text2image.git
+cd text2image
 ```
 
 **2. Create your `.env` file:**
@@ -222,7 +224,7 @@ Returns the list of all registered models (local + cloud).
 ## Project Structure
 
 ```
-imgen/
+text2image/
 ├── app/
 │   ├── main.py            # FastAPI app, lifespan, router registration
 │   ├── config.py          # Pydantic request/response models
