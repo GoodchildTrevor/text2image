@@ -251,4 +251,4 @@ imgen/
 
 ## License
 
-No explicit license. The FLUX.1-schnell model is subject to its own [license on HuggingFace](https://huggingface.co/black-forest-labs/FLUX.1-schnell).
+The code is licensed under the [Apache License 2.0](LICENSE). The FLUX.1-schnell model is subject to its own [license on HuggingFace](https://huggingface.co/black-forest-labs/FLUX.1-schnell).
