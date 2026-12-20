@@ -22,7 +22,11 @@ services:
       - FLUX_DEFAULT_STEPS=${FLUX_DEFAULT_STEPS:-4}
       - FLUX_DEFAULT_GUIDANCE=${FLUX_DEFAULT_GUIDANCE:-1.0}
     volumes:
-      - hf_cache:/root/.cache/huggingface 
+      - hf_cache:/root/.cache/huggingface
+      # Generated images must survive container replacement: their URLs are
+      # returned to clients and accepted back as image_id in later edits.
+      - generated_images:/app/static/images
 
 volumes:
-  hf_cache: 
+  hf_cache:
+  generated_images:
