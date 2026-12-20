@@ -73,7 +73,16 @@ def _to_data_url(raw: bytes, mime: str | None) -> str:
 def _normalize_image(raw: bytes) -> tuple[bytes, str]:
     """Re-encode any uploaded image to PNG so unsupported formats
     (BMP, TIFF, HEIC, ICO, GIF, ...) never reach the cloud provider as-is.
-    Providers like Gemini reject e.g. image/bmp outright."""
+    Providers like Gemini reject e.g. image/bmp outright.
+
+    Transparency is kept: modes with an alpha band (``LA``, ``PA``) and
+    palette or grayscale images with a ``transparency`` entry become RGBA.
+
+    :param raw: Raw bytes of the uploaded or stored image.
+    :return: A ``(png_bytes, "image/png")`` tuple.
+    :raises HTTPException: 400 if the bytes are not a valid image, are corrupt,
+        or exceed ``MAX_IMAGE_PIXELS``.
+    """
     try:
         img = Image.open(io.BytesIO(raw))
         # Pillow only raises DecompressionBombError above 2x MAX_IMAGE_PIXELS;
@@ -93,7 +102,7 @@ def _normalize_image(raw: bytes) -> tuple[bytes, str]:
 
 
     if img.mode not in ("RGB", "RGBA"):
-        has_alpha = img.mode in ("P", "LA", "PA") and "transparency" in img.info
+        has_alpha = "A" in img.getbands() or "transparency" in img.info
         img = img.convert("RGBA" if has_alpha else "RGB")
 
 
