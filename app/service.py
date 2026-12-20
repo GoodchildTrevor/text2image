@@ -238,7 +238,8 @@ async def generate_image(
             width=width,
             height=height,
             num_inference_steps=steps or _LOCAL_DEFAULT_STEPS,
-            guidance_scale=guidance or _LOCAL_DEFAULT_GUIDANCE,
+            # 0.0 is a valid guidance scale, so test for None, not truthiness.
+            guidance_scale=_LOCAL_DEFAULT_GUIDANCE if guidance is None else guidance,
         )
         buf = BytesIO()
         image.save(buf, format="PNG")
