@@ -1,7 +1,11 @@
 accelerate==1.11.0
 diffusers==0.35.2
 huggingface-hub==0.36.0
-fastapi==0.115.13
+fastapi==0.168.3
+# Pinned explicitly: 1.11.0 fixes the multipart DoS GHSA-g2cf-gvmv-xqv6.
+# The former Starlette (< 0.47) also had GHSA-2c2j-9gv5-cj73 (multipart)
+# and GHSA-7f5h-v6xp-fcq8 (FileResponse Range header).
+starlette==1.11.2
 matplotlib==3.10.7
 memory-profiler==0.61.0
 httpx==0.28.1
