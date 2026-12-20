@@ -93,7 +93,7 @@ LOCAL_MODELS=flux-schnell
 ```env
 OPENROUTER_BASE_URL=https://routerai.ru
 OPENROUTER_API_KEY=your_api_key
-OPENROUTER_MODELS=bytedance-seed/seedream-4.5
+OPENROUTER_MODELS=bytedance-seed/seedream-5-5
 ```
 
 ### Example: mixed setup
@@ -173,7 +173,7 @@ response = client.images.generate(
 
 # Cloud model
 response = client.images.generate(
-    model="bytedance-seed/seedream-4.5",
+    model="bytedance-seed/seedream-5-5",
     prompt="a futuristic city at sunset, watercolor style",
     size="1024x1024",
 )
@@ -205,7 +205,7 @@ client = OpenAI(api_key="not-needed", base_url="http://localhost:8010/v1")
 
 with open("input.png", "rb") as image:
     response = client.images.edit(
-        model="bytedance-seed/seedream-4.5",
+        model="bytedance-seed/seedream-5-5",
         image=image,
         prompt="make it look like a painting",
     )
