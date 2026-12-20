@@ -66,7 +66,7 @@ All configuration is done via environment variables. See [`.env.example`](.env.e
 |---|---|---|
 | `HF_TOKEN` | — | HuggingFace token for downloading gated models (local mode) |
 | `LOCAL_MODEL` | `black-forest-labs/FLUX.1-schnell` | HuggingFace model ID for the local diffusion pipeline |
-| `LOCAL_MODELS` | value of `LOCAL_MODEL` | Comma-separated short names that route to the local pipeline |
+| `LOCAL_MODELS` | `flux-schnell` in Docker Compose, otherwise the value of `LOCAL_MODEL` | Comma-separated short names that route to the local pipeline. The full `LOCAL_MODEL` ID is always accepted too |
 | `API_KEY` | — | Bearer token for the cloud provider |
 | `CLOUD_API_BASE_URL` | — | Base URL of the OpenAI-compatible cloud endpoint |
 | `CLOUD_MODELS` | — | Comma-separated cloud model IDs routed to the cloud provider |

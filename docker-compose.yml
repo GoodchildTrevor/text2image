@@ -12,9 +12,9 @@ services:
     environment:
       - HF_TOKEN=${HF_TOKEN}
       - HF_HOME=/root/.cache/huggingface
-      - NVIDIA_VISIBLE_DEVICES=all
-      - LOCAL_MODEL=black-forest-labs/FLUX.1-schnell
-      - LOCAL_MODELS=flux-schnell
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+      - LOCAL_MODEL=${LOCAL_MODEL:-black-forest-labs/FLUX.1-schnell}
+      - LOCAL_MODELS=${LOCAL_MODELS:-flux-schnell}
       - API_KEY=${API_KEY}
       - CLOUD_API_BASE_URL=${CLOUD_API_BASE_URL}
       - CLOUD_MODELS=${CLOUD_MODELS}
