@@ -107,3 +107,6 @@ cookiecutter-pypackage-env/
 
 # DB stuff
 *.snapshot
+
+# Claude Code local files (session handoff notes)
+.claude/
