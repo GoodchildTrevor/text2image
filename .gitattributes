@@ -1,0 +1,3 @@
+# Shell scripts run inside the Linux image: a CRLF shebang makes the
+# container exit with "/bin/bash^M: not found".
+*.sh text eol=lf
