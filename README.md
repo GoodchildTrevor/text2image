@@ -248,6 +248,7 @@ text2image/
 - The local pipeline is cached with `lru_cache(maxsize=1)` — loaded once, stays in GPU memory.
 - `TORCHDYNAMO_DISABLE=1` and `expandable_segments:True` are set in the container for VRAM stability.
 - Logs go to stdout and `imgen.log`.
+- The API has no authentication, so Docker Compose publishes port 8010 on `127.0.0.1` only. Other containers reach the service over a shared Docker network. To expose it further, put an authenticated reverse proxy in front of it.
 
 ---
 

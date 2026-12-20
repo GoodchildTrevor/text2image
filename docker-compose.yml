@@ -8,7 +8,9 @@ services:
     restart: unless-stopped
     runtime: nvidia
     ports:
-      - "8010:8010"
+      # The API has no authentication and can spend paid cloud credits.
+      # Publish on localhost only; other containers use the Docker network.
+      - "127.0.0.1:8010:8010"
     environment:
       - HF_TOKEN=${HF_TOKEN}
       - HF_HOME=/root/.cache/huggingface
