@@ -1,6 +1,6 @@
 # text2image
 
-A self-hosted **image generation API** with an OpenAI-compatible interface. Routes requests to a local [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) diffusion pipeline or to any OpenAI-compatible cloud provider — all controlled through environment variables, no code changes needed.
+A self-hosted **image generation API** with an OpenAI-compatible interface. Routes requests to a local [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) diffusion pipeline or to cloud image models (an OpenAI-compatible chat endpoint or an OpenRouter-style images endpoint) — all controlled through environment variables, no code changes needed.
 
 Built with FastAPI. Packaged as a Docker container with NVIDIA GPU support.
 
@@ -12,7 +12,7 @@ Inside the project the service is named `imgen`: the Docker Compose service, the
 
 - **OpenAI-compatible API** — drop-in replacement for `openai.images.generate` and `openai.images.edit`
 - **Multi-provider routing** — local FLUX pipeline or cloud models selected per-request by `model` field
-- **Any OpenAI-compatible backend** — point `CLOUD_API_BASE_URL` at any provider (OpenAI, self-hosted, proxy, etc.)
+- **Two kinds of cloud backend** — an OpenAI-compatible `/chat/completions` endpoint that returns images in the reply (`CLOUD_API_BASE_URL`), or an OpenRouter-style `/api/v1/images` endpoint (`OPENROUTER_BASE_URL`)
 - **Zero hardcode** — all model names, sizes, and inference defaults are configured via env vars
 - **Memory-efficient local inference** — VAE slicing/tiling, attention slicing, async lock to prevent concurrent CUDA errors
 - **Lazy or eager model loading** — loads on first request, or at startup with `PRELOAD_MODEL=true`
@@ -46,7 +46,7 @@ cd text2image
 cp .env.example .env
 ```
 
-Edit `.env` — at minimum set `HF_TOKEN` for local mode, or `API_KEY` + `CLOUD_API_BASE_URL` + `CLOUD_MODELS` for cloud mode.
+Edit `.env` — at minimum set `HF_TOKEN` for local mode. For cloud mode, set `OPENROUTER_BASE_URL` + `OPENROUTER_API_KEY` + `OPENROUTER_MODELS`, or `API_KEY` + `CLOUD_API_BASE_URL` + `CLOUD_MODELS`.
 
 **3. Build and run:**
 
@@ -67,9 +67,12 @@ All configuration is done via environment variables. See [`.env.example`](.env.e
 | `HF_TOKEN` | — | HuggingFace token for downloading gated models (local mode) |
 | `LOCAL_MODEL` | `black-forest-labs/FLUX.1-schnell` | HuggingFace model ID for the local diffusion pipeline |
 | `LOCAL_MODELS` | `flux-schnell` in Docker Compose, otherwise the value of `LOCAL_MODEL` | Comma-separated short names that route to the local pipeline. The full `LOCAL_MODEL` ID is always accepted too |
-| `API_KEY` | — | Bearer token for the cloud provider |
-| `CLOUD_API_BASE_URL` | — | Base URL of the OpenAI-compatible cloud endpoint |
-| `CLOUD_MODELS` | — | Comma-separated cloud model IDs routed to the cloud provider |
+| `API_KEY` | — | Bearer token for the `CLOUD_API_BASE_URL` endpoint |
+| `CLOUD_API_BASE_URL` | — | Base URL of an OpenAI-compatible `/chat/completions` endpoint that returns images in the reply message. The OpenAI Images API (`/images/generations`) is not supported |
+| `CLOUD_MODELS` | — | Comma-separated cloud model IDs routed to `CLOUD_API_BASE_URL` |
+| `OPENROUTER_BASE_URL` | — | Base URL of an OpenRouter-style service; the server calls `<base>/api/v1/images`. Required when `OPENROUTER_MODELS` is set |
+| `OPENROUTER_API_KEY` | — | Bearer token for `OPENROUTER_BASE_URL` |
+| `OPENROUTER_MODELS` | — | Comma-separated model IDs routed to `OPENROUTER_BASE_URL` |
 | `DEFAULT_MODEL` | value of `LOCAL_MODEL` | Model used by `POST /v1/images/edits` when the request omits `model` |
 | `FLUX_DEFAULT_STEPS` | `4` | Default denoising steps for local inference |
 | `FLUX_DEFAULT_GUIDANCE` | `1.0` | Default guidance scale for local inference |
@@ -88,9 +91,9 @@ LOCAL_MODELS=flux-schnell
 ### Example: cloud-only setup
 
 ```env
-API_KEY=your_api_key
-CLOUD_API_BASE_URL=https://api.openai.com/v1
-CLOUD_MODELS=gpt-image-1
+OPENROUTER_BASE_URL=https://routerai.ru
+OPENROUTER_API_KEY=your_api_key
+OPENROUTER_MODELS=bytedance-seed/seedream-4.5
 ```
 
 ### Example: mixed setup
@@ -101,7 +104,7 @@ LOCAL_MODEL=black-forest-labs/FLUX.1-schnell
 LOCAL_MODELS=flux-schnell
 API_KEY=your_api_key
 CLOUD_API_BASE_URL=https://your-proxy.example.com/api/v1
-CLOUD_MODELS=gpt-image-1,google/gemini-2.0-flash-image-preview
+CLOUD_MODELS=google/gemini-3.1-flash-image-preview,openai/gpt-5-image
 ```
 
 ---
@@ -170,7 +173,7 @@ response = client.images.generate(
 
 # Cloud model
 response = client.images.generate(
-    model="gpt-image-1",
+    model="bytedance-seed/seedream-4.5",
     prompt="a futuristic city at sunset, watercolor style",
     size="1024x1024",
 )
@@ -184,13 +187,13 @@ with open("output.png", "wb") as f:
 
 ### `POST /v1/images/edits`
 
-OpenAI-compatible image editing. Requires a cloud model — local pipeline does not support editing.
+OpenAI-compatible image editing. Requires a cloud model — local pipeline does not support editing. The request body is `multipart/form-data`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `prompt` | `string` | required | Text description of the desired edit |
 | `model` | `string` | `DEFAULT_MODEL` env | Must be a registered cloud model |
-| `image` | `string` | required | Base64-encoded input image |
+| `image` | `file` | required | Input image as a file upload (the field may also be named `image[]`) |
 | `n` | `int` | `1` | Number of images (only `1` supported) |
 | `size` | `string` | `1024x1024` | Output size — must be in `VALID_SIZES` |
 
@@ -200,14 +203,12 @@ from openai import OpenAI
 
 client = OpenAI(api_key="not-needed", base_url="http://localhost:8010/v1")
 
-with open("input.png", "rb") as f:
-    image_b64 = base64.b64encode(f.read()).decode()
-
-response = client.images.edit(
-    model="gpt-image-1",
-    image=image_b64,
-    prompt="make it look like a painting",
-)
+with open("input.png", "rb") as image:
+    response = client.images.edit(
+        model="bytedance-seed/seedream-4.5",
+        image=image,
+        prompt="make it look like a painting",
+    )
 
 with open("edited.png", "wb") as f:
     f.write(base64.b64decode(response.data[0].b64_json))
