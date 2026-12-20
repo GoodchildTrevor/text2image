@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import io
 import time
@@ -272,18 +273,20 @@ async def openai_edit(
             logger.warning(f"Edit upload too large: {len(raw)} bytes (max={MAX_UPLOAD_BYTES})")
             raise HTTPException(413, f"Upload exceeds maximum size of {MAX_UPLOAD_BYTES} bytes ({MAX_UPLOAD_BYTES // 1024 // 1024} MiB)")
         original_mime = upload.content_type
-        raw, mime = _normalize_image(raw)
+        # Decoding and PNG encoding of a large photo take seconds of CPU;
+        # run them in a worker thread so other requests are not blocked.
+        raw, mime = await asyncio.to_thread(_normalize_image, raw)
         images_b64.append(_to_data_url(raw, mime))
         logger.info(f"[edit] image read: {len(raw)} bytes, original_mime={original_mime!r}, normalized_mime={mime!r}")
 
     for ref_id in local_ids:
         try:
-            raw = load_local_image(ref_id)
+            raw = await asyncio.to_thread(load_local_image, ref_id)
         except ValueError as e:
             raise HTTPException(400, str(e))
         except FileNotFoundError:
             raise HTTPException(400, f"Unknown image_id {ref_id!r}: no such locally stored image")
-        raw, mime = _normalize_image(raw)
+        raw, mime = await asyncio.to_thread(_normalize_image, raw)
         images_b64.append(_to_data_url(raw, mime))
         logger.info(f"[edit] local image loaded: image_id={ref_id!r}, {len(raw)} bytes")
 
