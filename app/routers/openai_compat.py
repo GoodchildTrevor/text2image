@@ -181,6 +181,15 @@ async def openai_generate(request: ImageGenerationRequest):
             size=request.size,
         )
         return _make_response(img_bytes, revised_prompt, request.response_format)
+    except httpx.HTTPStatusError as e:
+        status = e.response.status_code
+        try:
+            detail = e.response.json()
+        except ValueError:
+            detail = e.response.text
+        logger.error("Generate HTTP %s for model=%r: %s", status, request.model, detail)
+        # A provider 5xx stays retryable for clients; a 4xx fails again with the same request.
+        raise HTTPException(502 if status >= 500 else 400, f"Provider error {status}: {detail}")
     except ValueError as e:
         logger.exception(f"ValueError in generate_image")
         raise HTTPException(400, str(e))
@@ -318,7 +327,7 @@ async def openai_edit(
             logger.warning(f"Edit 403 for model={model!r}: {detail}")
             raise HTTPException(400, f"Model {model!r} does not support image editing on this provider.")
         logger.error(f"Edit HTTP {status} for model={model!r}: {detail}")
-        raise HTTPException(400, f"Provider error {status}: {detail}")
+        raise HTTPException(502 if status >= 500 else 400, f"Provider error {status}: {detail}")
     except ValueError as e:
         logger.exception(f"ValueError in edit_image")
         raise HTTPException(400, str(e))
